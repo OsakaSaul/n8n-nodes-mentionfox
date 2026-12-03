@@ -1,0 +1,189 @@
+{
+  "name": "Vet a person, then find the email",
+  "meta": {
+    "templateId": "mentionfox-vet-then-enrich"
+  },
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Vet first, then find the email\nSource Check runs first. If the answer contains the word contradicted, the flow stops on the true branch (add a Slack alert there). Otherwise the false branch looks up how to reach the person. Spend on contact details only for people who pass.",
+        "height": 200,
+        "width": 380
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -300,
+        -260
+      ],
+      "id": "note",
+      "name": "Read me"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "start",
+      "name": "Start"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "0",
+              "name": "name",
+              "value": "Jane Doe",
+              "type": "string"
+            },
+            {
+              "id": "1",
+              "name": "company",
+              "value": "Acme Corp",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        0
+      ],
+      "id": "person",
+      "name": "Person"
+    },
+    {
+      "parameters": {
+        "resource": "person",
+        "operation": "sourceCheck",
+        "input": "={{ $json.name + \" at \" + $json.company }}",
+        "name": "={{ $json.name }}",
+        "employer": "={{ $json.company }}"
+      },
+      "type": "n8n-nodes-mentionfox.mentionFox",
+      "typeVersion": 1,
+      "position": [
+        440,
+        0
+      ],
+      "id": "source-check",
+      "name": "Source Check",
+      "credentials": {
+        "mentionFoxApi": {
+          "id": "",
+          "name": "MentionFox API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "c",
+              "leftValue": "={{ JSON.stringify($json) }}",
+              "rightValue": "contradicted",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        660,
+        0
+      ],
+      "id": "not-contradicted?",
+      "name": "Not contradicted?"
+    },
+    {
+      "parameters": {
+        "resource": "person",
+        "operation": "enrich",
+        "name": "={{ $(\"Person\").item.json.name }}",
+        "company": "={{ $(\"Person\").item.json.company }}"
+      },
+      "type": "n8n-nodes-mentionfox.mentionFox",
+      "typeVersion": 1,
+      "position": [
+        880,
+        0
+      ],
+      "id": "enrich-person",
+      "name": "Enrich Person",
+      "credentials": {
+        "mentionFoxApi": {
+          "id": "",
+          "name": "MentionFox API"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Person",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Person": {
+      "main": [
+        [
+          {
+            "node": "Source Check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Source Check": {
+      "main": [
+        [
+          {
+            "node": "Not contradicted?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Not contradicted?": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Enrich Person",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

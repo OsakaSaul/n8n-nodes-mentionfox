@@ -1,0 +1,82 @@
+{
+  "name": "Daily brand mention scan",
+  "meta": {
+    "templateId": "mentionfox-daily-mention-scan"
+  },
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Daily mention scan\nOnce a day, MentionFox looks for what people said about your brand in the last 24 hours. Each platform looked at uses credits, so keep this to one scan a day and name a few platforms in the node if you want it cheaper. Add a Slack or email node after it.",
+        "height": 200,
+        "width": 380
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -300,
+        -260
+      ],
+      "id": "note",
+      "name": "Read me"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "daily",
+      "name": "Every day at 8"
+    },
+    {
+      "parameters": {
+        "resource": "mentions",
+        "operation": "scan",
+        "topic": "Your brand name",
+        "hours_back": 24
+      },
+      "type": "n8n-nodes-mentionfox.mentionFox",
+      "typeVersion": 1,
+      "position": [
+        220,
+        0
+      ],
+      "id": "scan",
+      "name": "Scan",
+      "credentials": {
+        "mentionFoxApi": {
+          "id": "",
+          "name": "MentionFox API"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Every day at 8": {
+      "main": [
+        [
+          {
+            "node": "Scan",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

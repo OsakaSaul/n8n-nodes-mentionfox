@@ -1,0 +1,107 @@
+{
+  "name": "Snapshot a company before a meeting",
+  "meta": {
+    "templateId": "mentionfox-snapshot-before-meeting"
+  },
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Snapshot before a meeting\nA short brief on a company or person: red flags with sources, who runs it, who funded it. Change the subject and subject type. Send the result anywhere with the node of your choice (Slack, email, Notion).",
+        "height": 200,
+        "width": 380
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -300,
+        -260
+      ],
+      "id": "note",
+      "name": "Read me"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "start",
+      "name": "Start"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "0",
+              "name": "subject",
+              "value": "Acme Corp",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        0
+      ],
+      "id": "who",
+      "name": "Who"
+    },
+    {
+      "parameters": {
+        "resource": "subject",
+        "operation": "snapshot",
+        "subject": "={{ $json.subject }}",
+        "subject_type": "company"
+      },
+      "type": "n8n-nodes-mentionfox.mentionFox",
+      "typeVersion": 1,
+      "position": [
+        440,
+        0
+      ],
+      "id": "snapshot",
+      "name": "Snapshot",
+      "credentials": {
+        "mentionFoxApi": {
+          "id": "",
+          "name": "MentionFox API"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Who",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Who": {
+      "main": [
+        [
+          {
+            "node": "Snapshot",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

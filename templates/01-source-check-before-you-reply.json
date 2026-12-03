@@ -1,0 +1,147 @@
+{
+  "name": "Source Check a pitch before you reply",
+  "meta": {
+    "templateId": "mentionfox-source-check-before-reply"
+  },
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Source Check a pitch\nPaste a pitch email, a name or a link. MentionFox checks the credentials the sender claims against the official lists that record them and answers verified, partly verified, could not verify or contradicted. Costs credits per check (see mentionfox.com/pricing). Needs a MentionFox API credential. Connect the two outputs of the last node to your reply or your trash.",
+        "height": 200,
+        "width": 380
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -300,
+        -260
+      ],
+      "id": "note",
+      "name": "Read me"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "start",
+      "name": "Start"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "0",
+              "name": "pitch",
+              "value": "Paste the email or the name and link here",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        0
+      ],
+      "id": "pitch",
+      "name": "Pitch"
+    },
+    {
+      "parameters": {
+        "resource": "person",
+        "operation": "sourceCheck",
+        "input": "={{ $json.pitch }}"
+      },
+      "type": "n8n-nodes-mentionfox.mentionFox",
+      "typeVersion": 1,
+      "position": [
+        440,
+        0
+      ],
+      "id": "source-check",
+      "name": "Source Check",
+      "credentials": {
+        "mentionFoxApi": {
+          "id": "",
+          "name": "MentionFox API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "c",
+              "leftValue": "={{ JSON.stringify($json) }}",
+              "rightValue": "verified",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        660,
+        0
+      ],
+      "id": "claims-hold-up?",
+      "name": "Claims hold up?"
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Pitch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pitch": {
+      "main": [
+        [
+          {
+            "node": "Source Check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Source Check": {
+      "main": [
+        [
+          {
+            "node": "Claims hold up?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

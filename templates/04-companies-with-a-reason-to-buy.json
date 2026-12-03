@@ -1,0 +1,83 @@
+{
+  "name": "Companies with a filed reason to buy",
+  "meta": {
+    "templateId": "mentionfox-find-buyers-now"
+  },
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Buyers to call now\nGive your own website. MentionFox reads it, then lists up to 10 companies with a recent filed event (new funding, a new chief executive, an IPO filing and so on) that gives them a reason to buy from you. A search that finds none costs nothing.",
+        "height": 200,
+        "width": 380
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -300,
+        -260
+      ],
+      "id": "note",
+      "name": "Read me"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "daily",
+      "name": "Every day at 8"
+    },
+    {
+      "parameters": {
+        "resource": "buyers",
+        "operation": "find",
+        "url": "https://example.com",
+        "days": 30,
+        "limit": 10
+      },
+      "type": "n8n-nodes-mentionfox.mentionFox",
+      "typeVersion": 1,
+      "position": [
+        220,
+        0
+      ],
+      "id": "find-buyers",
+      "name": "Find Buyers",
+      "credentials": {
+        "mentionFoxApi": {
+          "id": "",
+          "name": "MentionFox API"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Every day at 8": {
+      "main": [
+        [
+          {
+            "node": "Find Buyers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

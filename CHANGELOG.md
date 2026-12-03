@@ -4,6 +4,21 @@ All notable changes to `n8n-nodes-mentionfox` are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.3.0] - 2026-12-03
+
+### Changed
+
+- The MentionFox node now has exactly the eleven operations the MentionFox server offers. Every one is a real call.
+- Resources are now Snapshot or Report, Person, Buyer, Mention, Research and Follow-Up.
+- An empty required field stops the node before anything is sent.
+- Real unit tests replace the placeholder ones.
+- README, package description and keywords rewritten to say what the node does.
+- Templates replaced with five that use the new operations.
+
+### Removed
+
+- The two trigger nodes and the operations for tools the server does not have (GEO audits, outreach sequences, chat, dens, clients). They returned placeholder answers. Workflows that used them need the new resources.
+
 ## [0.1.0] - 2026-05-10
 
 ### Added
