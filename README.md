@@ -59,3 +59,7 @@ npm run lint
 `nodes/MentionFox/toolCalls.ts` is the table of operations and the arguments each one sends; the unit tests check it against the eleven tools the server lists.
 
 Licence: MIT.
+
+---
+
+Part of the Fox family, made by one developer: [FoxAPIs](https://foxapis.com), [FoxPlug](https://foxplug.com), [GetFoxChat](https://getfoxchat.com) and [MentionFox](https://mentionfox.com). Every product is listed at https://github.com/OsakaSaul/OsakaSaul .
