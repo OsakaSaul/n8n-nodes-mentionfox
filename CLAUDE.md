@@ -2,3 +2,9 @@
 
 ## BRAND FOX (Saul 2026-10-10)
 Never use an emoji or a generic, redrawn fox as a logo, icon or avatar for any Fox product or integration. Use only the files in brand/ (copied from Saul's Desktop MF\Assets). Scripts resize those files; they never draw a fox.
+
+## OUR SITES (Saul 2026-12-07, T4024; the same list in every repo)
+mentionfox.com (MentionFox), foxplug.com (FoxPlug), getfoxchat.com (GetFoxChat, never "FoxChat"), foxapis.com (FoxAPIs), groupfinds.com (GroupFinds), chatsrat.com (ChatsRat), scriptsold.com (Scriptsold). These seven are our sites. lcncagents.com is NOT one of our sites (it redirects to foxplug.com); "lcncagents" survives only as the FoxPlug repo name and old Supabase project.
+
+## CHATSRAT AND SCRIPTSOLD (T4024)
+ChatsRat (chatsrat.com) and Scriptsold (scriptsold.com) are our sites, each with its own section in the private repos' CLAUDE.md. This repository is public: never copy their repo, hosting, database or deploy details into it.
