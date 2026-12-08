@@ -1,9 +1,10 @@
 import type { IDataObject } from 'n8n-workflow';
 
 /**
- * The MentionFox MCP server (https://mentionfox.com/mcp) offers eleven tools. This table is the single list of what the n8n node can do:
- * one operation per tool, with the arguments it sends. Nothing here is a placeholder: every operation is a real call, and a tool
- * that is not on the server is not on this list. Read from the live tools/list on 2026-12-03.
+ * MentionFox offers eleven operations, each at https://mentionfox.com/api/v1/<operation> (POST, JSON in, JSON out). This table is the
+ * single list of what the n8n node can do: one node operation per MentionFox operation, with the inputs it sends. Nothing here is a
+ * placeholder: every operation is a real call, and an operation MentionFox does not offer is not on this list. Checked against the
+ * live list on 2026-12-03.
  *
  * Kept free of n8n runtime imports (types only) so the same rules run in the unit tests.
  */

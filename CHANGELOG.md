@@ -4,6 +4,23 @@ All notable changes to `n8n-nodes-mentionfox` are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.3.2] - 2026-12-08
+
+### Changed
+
+- The MentionFox node calls the MentionFox REST API (`https://mentionfox.com/api/v1/<operation>`): plain JSON in, the result object out. Same eleven operations, same inputs, same credential.
+- Failures arrive as HTTP status codes with MentionFox's own message: 401 key refused, 402 out of credits, 403 plan or monthly cap, 429 rate limit, 502 or 504 when an operation fails or runs too long.
+- The credential test is a free GET `https://mentionfox.com/api/v1/me`; it spends nothing.
+- All five nodes can be used as tools by the n8n AI Agent (`usableAsTool`).
+- The FoxAPIs nodes each have an Operation field with an action label; their calls are unchanged.
+- Errors inside every node are raised as n8n error classes (`NodeApiError`, `NodeOperationError`).
+- Connections use `NodeConnectionTypes.Main`.
+- These changes are what n8n's verification scan asks for. The icons from 0.3.1 are unchanged.
+
+### Removed
+
+- The "MCP Endpoint" field of the MentionFox credential. The address is fixed; a value saved by an older version is ignored.
+
 ## [0.3.1] - 2026-12-08
 
 ### Fixed

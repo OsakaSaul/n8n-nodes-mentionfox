@@ -5,15 +5,19 @@ import {
 	INodeType,
 	INodeTypeDescription,
 	IDataObject,
+	NodeApiError,
+	NodeConnectionTypes,
 	NodeOperationError,
 } from 'n8n-workflow';
+import type { JsonObject } from 'n8n-workflow';
 
-import { mentionFoxMcpCall } from './GenericFunctions';
+import { mentionFoxApiRequest } from './GenericFunctions';
 import { buildToolCall, missingRequired, REPORT_TYPES, SUBJECT_TYPES } from './toolCalls';
 
 /**
- * MentionFox node: one operation for each of the eleven tools the MentionFox MCP server offers (https://mentionfox.com/mcp), nothing else.
- * Every operation is a real call; there are no placeholders. Each call uses credits from the account the key belongs to (see the pricing page).
+ * MentionFox node: one operation for each of the eleven MentionFox operations, nothing else.
+ * Each is one call to the MentionFox REST API (https://mentionfox.com/api/v1/<operation>); there are no placeholders.
+ * Each call uses credits from the account the key belongs to (see the pricing page).
  */
 
 const show = (resource: string, operation?: string | string[]) => ({
@@ -122,8 +126,9 @@ export class MentionFox implements INodeType {
 		subtitle: '={{$parameter["resource"] + ": " + $parameter["operation"]}}',
 		description: 'Check who you are dealing with: Snapshots, Source Check, dossiers, contact details, buyers to call now and mentions',
 		defaults: { name: 'MentionFox' },
-		inputs: ['main'],
-		outputs: ['main'],
+		inputs: [NodeConnectionTypes.Main],
+		outputs: [NodeConnectionTypes.Main],
+		usableAsTool: true,
 		credentials: [{ name: 'mentionFoxApi', required: true }],
 		properties,
 	};
@@ -138,14 +143,17 @@ export class MentionFox implements INodeType {
 				const call = buildToolCall(resource, operation, (name, fallback) => this.getNodeParameter(name, i, fallback));
 				const missing = missingRequired(call);
 				if (missing) throw new NodeOperationError(this.getNode(), `"${missing}" is empty. Nothing was sent.`, { itemIndex: i });
-				const data = await mentionFoxMcpCall.call(this, call.tool, call.args);
+				const data = await mentionFoxApiRequest.call(this, call.tool, call.args);
 				out.push({ json: data as IDataObject, pairedItem: { item: i } });
 			} catch (error) {
 				if (this.continueOnFail()) {
 					out.push({ json: { error: (error as Error).message }, pairedItem: { item: i } });
 					continue;
 				}
-				throw error;
+				// Both constructors hand back an error that is already of their own kind unchanged.
+				throw error instanceof NodeApiError
+					? new NodeApiError(this.getNode(), error as unknown as JsonObject, { itemIndex: i })
+					: new NodeOperationError(this.getNode(), error as Error, { itemIndex: i });
 			}
 		}
 		return [out];

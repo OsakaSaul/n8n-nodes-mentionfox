@@ -4,8 +4,11 @@ import {
 	INodeType,
 	INodeTypeDescription,
 	IDataObject,
+	NodeApiError,
+	NodeConnectionTypes,
 	NodeOperationError,
 } from 'n8n-workflow';
+import type { JsonObject } from 'n8n-workflow';
 
 import { foxApisRequest } from './GenericFunctions';
 
@@ -48,10 +51,26 @@ export class FoxApis implements INodeType {
 		description:
 			'Check whether ChatGPT, Perplexity, Gemini and Grok recommend your brand vs competitors, via the FoxAPIs GEO pack.',
 		defaults: { name: 'AI Visibility Monitor' },
-		inputs: ['main'],
-		outputs: ['main'],
+		inputs: [NodeConnectionTypes.Main],
+		outputs: [NodeConnectionTypes.Main],
+		usableAsTool: true,
 		credentials: [{ name: 'foxApisApi', required: true }],
 		properties: [
+			{
+				displayName: 'Operation',
+				name: 'operation',
+				type: 'options',
+				noDataExpression: true,
+				default: 'check',
+				options: [
+					{
+						name: 'Check AI Visibility',
+						value: 'check',
+						action: 'Check whether AI assistants recommend a brand',
+						description: 'Whether ChatGPT, Perplexity, Gemini and Grok recommend the brand, against competitors',
+					},
+				],
+			},
 			{
 				displayName: 'Brand Domain',
 				name: 'brand',
@@ -178,7 +197,10 @@ export class FoxApis implements INodeType {
 					});
 					continue;
 				}
-				throw error;
+				// Both constructors hand back an error that is already of their own kind unchanged.
+				throw error instanceof NodeApiError
+					? new NodeApiError(this.getNode(), error as unknown as JsonObject, { itemIndex: i })
+					: new NodeOperationError(this.getNode(), error as Error, { itemIndex: i });
 			}
 		}
 

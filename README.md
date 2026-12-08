@@ -7,7 +7,7 @@ n8n community node for [MentionFox](https://mentionfox.com/?ref=n8n): check who 
 
 ## What the MentionFox node does
 
-One operation for each tool on the MentionFox server (`https://mentionfox.com/mcp`). Nothing is a placeholder.
+One operation for each MentionFox operation. Each is a plain HTTPS call to the MentionFox REST API (`https://mentionfox.com/api/v1/<operation>`, JSON in, JSON out). Nothing is a placeholder.
 
 | Resource | Operation | What you get |
 |---|---|---|

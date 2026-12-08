@@ -4,8 +4,11 @@ import {
 	INodeType,
 	INodeTypeDescription,
 	IDataObject,
+	NodeApiError,
+	NodeConnectionTypes,
 	NodeOperationError,
 } from 'n8n-workflow';
+import type { JsonObject } from 'n8n-workflow';
 
 import { foxApisRequest } from './GenericFunctions';
 
@@ -62,10 +65,26 @@ export class FoxApisInboundVetter implements INodeType {
 		description:
 			'Vet an inbound lead or applicant (email / domain / name) before you reply — person enrichment + company intel + derived risk/seniority signals.',
 		defaults: { name: 'Inbound Vetter' },
-		inputs: ['main'],
-		outputs: ['main'],
+		inputs: [NodeConnectionTypes.Main],
+		outputs: [NodeConnectionTypes.Main],
+		usableAsTool: true,
 		credentials: [{ name: 'foxApisApi', required: true }],
 		properties: [
+			{
+				displayName: 'Operation',
+				name: 'operation',
+				type: 'options',
+				noDataExpression: true,
+				default: 'vet',
+				options: [
+					{
+						name: 'Vet Inbound Lead',
+						value: 'vet',
+						action: 'Vet an inbound lead before you reply',
+						description: 'Person and company details plus risk and seniority signals for an inbound lead',
+					},
+				],
+			},
 			{
 				displayName: 'Name',
 				name: 'name',
@@ -226,7 +245,10 @@ export class FoxApisInboundVetter implements INodeType {
 					returnData.push({ json: { error: (error as Error).message }, pairedItem: { item: i } });
 					continue;
 				}
-				throw error;
+				// Both constructors hand back an error that is already of their own kind unchanged.
+				throw error instanceof NodeApiError
+					? new NodeApiError(this.getNode(), error as unknown as JsonObject, { itemIndex: i })
+					: new NodeOperationError(this.getNode(), error as Error, { itemIndex: i });
 			}
 		}
 

@@ -1,6 +1,6 @@
 import { buildToolCall, missingRequired, OPERATION_TOOLS, SUBJECT_TYPES } from '../nodes/MentionFox/toolCalls';
 
-// The eleven tools the MentionFox MCP server listed on 2026-12-03 (tools/list). The node must offer exactly these and no placeholder.
+// The eleven MentionFox operations live on 2026-12-03. The node must offer exactly these and no placeholder.
 const LIVE_TOOLS = [
 	'source_check', 'enrich_person', 'get_snapshot', 'get_full_report', 'get_dossier', 'compare_people',
 	'scan_for_mentions', 'export_report', 'get_my_recent_research', 'find_buyers_now', 'draft_follow_up',

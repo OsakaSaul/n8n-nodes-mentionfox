@@ -12,15 +12,15 @@
 
 ## Data handling
 
-- [x] Node operates as pass-through; no caching of MCP responses inside n8n.
-- [x] All tool inputs flow from user-defined node parameters → MCP `arguments` field. No string concatenation that could lead to injection.
+- [x] Node operates as pass-through; no caching of MentionFox responses inside n8n.
+- [x] All tool inputs flow from user-defined node parameters → the JSON body of the REST call (0.3.2 on). No string concatenation that could lead to injection.
 - [x] User-provided strings (name, topic, etc.) are passed as JSON values, not interpolated into URLs.
 - [x] Trigger dedupe state lives in `staticData` (workflow-scoped, n8n's standard pattern). Never stored externally.
 
 ## Network
 
-- [x] HTTPS-only (`https://mentionfox.com/mcp`).
-- [x] Default endpoint cannot be changed without explicit credential edit.
+- [x] HTTPS-only (`https://mentionfox.com/api/v1/<operation>`; the operation name comes from the node's fixed table, never from user input).
+- [x] The address is fixed in the node (0.3.2 on); the credential holds only the key.
 - [x] No third-party CDN / external script loading.
 
 ## Stub responses

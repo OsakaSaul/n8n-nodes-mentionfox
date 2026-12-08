@@ -5,135 +5,88 @@ import {
 	IPollFunctions,
 	IDataObject,
 	IHttpRequestOptions,
-	IHttpRequestMethods,
+	IN8nHttpFullResponse,
 	NodeApiError,
 } from 'n8n-workflow';
 import type { JsonObject } from 'n8n-workflow';
 
 /**
- * Generic JSON-RPC 2.0 / MCP `tools/call` wrapper.
+ * MentionFox REST API client (since 0.3.2).
  *
- * The MentionFox MCP server speaks JSON-RPC 2.0 over a single POST endpoint.
- * Successful tool calls return:
- *   { jsonrpc: '2.0', id, result: { content: [{ type: 'text', text: '<stringified>' }], isError: false } }
- * Tool-level errors return isError:true (still HTTP 200) with the failure
- * message in `content[0].text`.
- * Auth / quota / wire errors return JSON-RPC `error` with codes -32001 / -32002.
+ * Every operation is one POST to https://mentionfox.com/api/v1/<operation> with a JSON object of
+ * its inputs; the answer is the result object itself. Failures are HTTP status codes with
+ *   { error: { status, code, message, upgrade_url? } }
+ *   400 inputs not a JSON object · 401 no key or key refused · 402 out of credits ·
+ *   403 plan or monthly cap · 404 unknown operation · 429 rate limit · 502 operation failed · 504 timed out.
  *
- * Auth: calls `httpRequestWithAuthentication('mentionFoxApi', …)` so the
- * credential's `authenticate` block injects the Bearer token — no manual
- * credential read / Authorization header (the n8n community-nodes ruleset
- * forbids manual auth, and the helper gets future token-refresh / audit-logging).
- *
- * Why we wrap and re-throw as NodeApiError: n8n surfaces NodeApiError with the
- * proper "Continue On Fail" semantics + a clean error UI. Treating MCP errors
- * as standard HTTP errors would lose the structured error code + upgrade_url.
+ * The key is added by the credential's `authenticate` block (Authorization: Bearer) through
+ * httpRequestWithAuthentication; this file never reads it. Status errors are read here rather than
+ * thrown by the helper, so the message MentionFox wrote reaches the n8n error panel unchanged.
  */
-const MCP_ENDPOINT = 'https://mentionfox.com/mcp';
+export const MENTIONFOX_API_BASE = 'https://mentionfox.com/api/v1';
 
-export async function mentionFoxMcpCall(
-	this: IExecuteFunctions | IHookFunctions | ILoadOptionsFunctions | IPollFunctions,
-	toolName: string,
-	args: IDataObject,
+type MentionFoxContext = IExecuteFunctions | IHookFunctions | ILoadOptionsFunctions | IPollFunctions;
+
+export async function mentionFoxApiRequest(
+	this: MentionFoxContext,
+	operation: string,
+	body: IDataObject,
 ): Promise<IDataObject> {
-	const requestId = `n8n-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-
 	const options: IHttpRequestOptions = {
-		method: 'POST' as IHttpRequestMethods,
-		url: MCP_ENDPOINT,
+		method: 'POST',
+		url: `${MENTIONFOX_API_BASE}/${encodeURIComponent(operation)}`,
 		headers: {
 			'Content-Type': 'application/json',
 			Accept: 'application/json',
 		},
-		body: {
-			jsonrpc: '2.0',
-			id: requestId,
-			method: 'tools/call',
-			params: {
-				name: toolName,
-				arguments: args,
-			},
-		},
+		body,
 		json: true,
+		returnFullResponse: true,
+		ignoreHttpStatusErrors: true,
 	};
 
-	let response: IDataObject;
+	let response: IN8nHttpFullResponse;
 	try {
 		response = (await this.helpers.httpRequestWithAuthentication.call(
 			this,
 			'mentionFoxApi',
 			options,
-		)) as IDataObject;
+		)) as IN8nHttpFullResponse;
 	} catch (error) {
-		throw new NodeApiError(this.getNode(), error as unknown as JsonObject, {
-			message: `MentionFox MCP request failed for tool "${toolName}"`,
+		// The request never got an answer (network, DNS, TLS).
+		throw new NodeApiError(this.getNode(), error as JsonObject, {
+			message: `MentionFox could not be reached for "${operation}"`,
 		});
 	}
 
-	// Wire-protocol error (auth, quota, rate-limit, unknown method).
-	if (response.error) {
-		const err = response.error as IDataObject;
-		throw new NodeApiError(this.getNode(), response as unknown as JsonObject, {
-			message: `MentionFox tool "${toolName}" rejected: ${(err.message as string) || 'unknown error'}`,
-			description: err.data ? JSON.stringify(err.data) : undefined,
-			httpCode: err.code === -32001 ? '401' : err.code === -32002 ? '429' : undefined,
+	const status = Number(response?.statusCode) || 0;
+	const answer = parseBody(response?.body);
+
+	if (status >= 400 || status === 0) {
+		const err = (answer.error && typeof answer.error === 'object' ? answer.error : {}) as IDataObject;
+		const message = typeof err.message === 'string' && err.message ? err.message : `MentionFox answered ${status || 'nothing'} for "${operation}"`;
+		throw new NodeApiError(this.getNode(), answer as JsonObject, {
+			message,
+			description: typeof err.upgrade_url === 'string' ? `Plans and credits: ${err.upgrade_url}` : undefined,
+			httpCode: status ? String(status) : undefined,
 		});
 	}
 
-	const result = (response.result as IDataObject) || {};
-	const content = (result.content as IDataObject[]) || [];
-	const isError = result.isError === true;
-	const text = (content[0]?.text as string) || '';
-
-	let payload: IDataObject = {};
-	if (text) {
-		try {
-			payload = JSON.parse(text) as IDataObject;
-		} catch {
-			payload = { text } as IDataObject;
-		}
-	}
-
-	if (isError) {
-		throw new NodeApiError(this.getNode(), response as unknown as JsonObject, {
-			message: `MentionFox tool "${toolName}" returned isError`,
-			description: text || 'Tool reported failure with no message.',
-		});
-	}
-
-	// Some MentionFox tools return ambiguity payloads with status='candidates_found'
-	// — the calling node hands those back as data; do NOT throw.
-	return payload;
+	// An answer such as status "needs_disambiguation" (pick one of several subjects) is data, not a failure.
+	return answer;
 }
 
-/**
- * `tools/list` lookup — useful for credential test introspection and for
- * dynamic loadOptions where the available tool set may grow over time.
- */
-export async function mentionFoxToolsList(
-	this: IExecuteFunctions | IHookFunctions | ILoadOptionsFunctions | IPollFunctions,
-): Promise<IDataObject[]> {
-	const options: IHttpRequestOptions = {
-		method: 'POST' as IHttpRequestMethods,
-		url: MCP_ENDPOINT,
-		headers: {
-			'Content-Type': 'application/json',
-			Accept: 'application/json',
-		},
-		body: {
-			jsonrpc: '2.0',
-			id: `n8n-tools-list-${Date.now()}`,
-			method: 'tools/list',
-			params: {},
-		},
-		json: true,
-	};
-
-	const response = (await this.helpers.httpRequestWithAuthentication.call(
-		this,
-		'mentionFoxApi',
-		options,
-	)) as IDataObject;
-	const result = (response.result as IDataObject) || {};
-	return ((result.tools as IDataObject[]) || []) as IDataObject[];
+function parseBody(body: unknown): IDataObject {
+	if (body && typeof body === 'object' && !Array.isArray(body)) return body as IDataObject;
+	if (Array.isArray(body)) return { items: body } as IDataObject;
+	if (typeof body === 'string' && body.trim()) {
+		try {
+			const parsed = JSON.parse(body) as unknown;
+			if (parsed && typeof parsed === 'object') return Array.isArray(parsed) ? { items: parsed } : (parsed as IDataObject);
+		} catch {
+			// plain text below
+		}
+		return { text: body };
+	}
+	return {};
 }

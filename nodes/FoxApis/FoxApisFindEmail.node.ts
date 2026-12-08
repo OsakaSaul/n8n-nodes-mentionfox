@@ -4,8 +4,11 @@ import {
 	INodeType,
 	INodeTypeDescription,
 	IDataObject,
+	NodeApiError,
+	NodeConnectionTypes,
 	NodeOperationError,
 } from 'n8n-workflow';
+import type { JsonObject } from 'n8n-workflow';
 
 import { foxApisRequest } from './GenericFunctions';
 
@@ -56,10 +59,26 @@ export class FoxApisFindEmail implements INodeType {
 		description:
 			'Find a verified work email for a person at a company domain via the FoxAPIs contact-triangulation pack. Charges only on a real match.',
 		defaults: { name: 'Find Email' },
-		inputs: ['main'],
-		outputs: ['main'],
+		inputs: [NodeConnectionTypes.Main],
+		outputs: [NodeConnectionTypes.Main],
+		usableAsTool: true,
 		credentials: [{ name: 'foxApisApi', required: true }],
 		properties: [
+			{
+				displayName: 'Operation',
+				name: 'operation',
+				type: 'options',
+				noDataExpression: true,
+				default: 'find',
+				options: [
+					{
+						name: 'Find Email',
+						value: 'find',
+						action: 'Find a work email for a person',
+						description: 'A verified work email for a person at a company domain',
+					},
+				],
+			},
 			{
 				displayName: 'Company Website / Domain',
 				name: 'website',
@@ -110,7 +129,10 @@ export class FoxApisFindEmail implements INodeType {
 					});
 					continue;
 				}
-				throw error;
+				// Both constructors hand back an error that is already of their own kind unchanged.
+				throw error instanceof NodeApiError
+					? new NodeApiError(this.getNode(), error as unknown as JsonObject, { itemIndex: i })
+					: new NodeOperationError(this.getNode(), error as Error, { itemIndex: i });
 			}
 		}
 

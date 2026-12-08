@@ -8,20 +8,23 @@ import {
 /**
  * MentionFox API credential.
  *
- * Auth model (v0.2):
- *   Paste an API key from https://mentionfox.com/connect. Keys start with
- *   `mf_pat_`, do not expire, and keep working until you revoke them — so a
+ * Auth model (v0.2 on):
+ *   Paste an API key from https://mentionfox.com/dashboard/mcp-token. Keys start with
+ *   `mf_pat_`, do not expire, and keep working until you revoke them, so a
  *   workflow you build once keeps running.
  *
- *   Before v0.2 this field took an OAuth access token, which expired 24 hours
- *   after it was pasted and left every scheduled workflow dead by morning. Those
- *   tokens are still accepted by the server, so an existing credential keeps
+ *   Before v0.2 this field took a sign-in token, which expired 24 hours after it
+ *   was pasted. Those tokens are still accepted, so an existing credential keeps
  *   working until it lapses; replace it with a key and the problem goes away.
  *
- * Credential test:
- *   POSTs a JSON-RPC 2.0 `tools/list` to the MCP endpoint. Success = HTTP 200
- *   plus a `result.tools` array. A revoked key, an expired legacy token or a
- *   network failure all surface as a credential-test failure in n8n's UI.
+ * Credential test (0.3.2 on):
+ *   GET https://mentionfox.com/api/v1/me. It spends nothing and answers
+ *   { ok: true, key, plan, credits } for a good key; a missing, mistyped or
+ *   revoked key gets HTTP 401 with the reason, which n8n shows as the test failure.
+ *
+ * Up to 0.3.1 this credential also had an "MCP Endpoint" field. The node now
+ * calls the MentionFox REST API at a fixed address, so the field is gone; a
+ * value saved by an older version is ignored.
  */
 export class MentionFoxApi implements ICredentialType {
 	name = 'mentionFoxApi';
@@ -33,7 +36,7 @@ export class MentionFoxApi implements ICredentialType {
 	properties: INodeProperties[] = [
 		{
 			// The field name stays `apiKey` so credentials saved by v0.1.x keep
-			// resolving — only what you paste into it has changed.
+			// resolving; only what you paste into it has changed.
 			displayName: 'API Key',
 			name: 'apiKey',
 			type: 'string',
@@ -42,16 +45,7 @@ export class MentionFoxApi implements ICredentialType {
 			required: true,
 			placeholder: 'mf_pat_...',
 			description:
-				'Long-lived API key from https://mentionfox.com/connect (starts with mf_pat_). It does not expire and works until you revoke it. Legacy 24-hour OAuth tokens are still accepted, but will stop working a day after you paste them.',
-		},
-		{
-			displayName: 'MCP Endpoint',
-			name: 'baseUrl',
-			type: 'string',
-			default: 'https://mentionfox.com/mcp',
-			required: true,
-			description:
-				'MentionFox MCP server URL. Override only for staging or self-hosted deployments.',
+				'Long-lived API key from https://mentionfox.com/dashboard/mcp-token (starts with mf_pat_). It does not expire and works until you revoke it.',
 		},
 	];
 
@@ -66,18 +60,11 @@ export class MentionFoxApi implements ICredentialType {
 
 	test: ICredentialTestRequest = {
 		request: {
-			baseURL: '={{$credentials.baseUrl}}',
-			url: '',
-			method: 'POST',
+			baseURL: 'https://mentionfox.com/api/v1',
+			url: '/me',
+			method: 'GET',
 			headers: {
-				'Content-Type': 'application/json',
 				Accept: 'application/json',
-			},
-			body: {
-				jsonrpc: '2.0',
-				id: 'n8n-cred-test',
-				method: 'tools/list',
-				params: {},
 			},
 			json: true,
 		},
@@ -85,10 +72,10 @@ export class MentionFoxApi implements ICredentialType {
 			{
 				type: 'responseSuccessBody',
 				properties: {
-					key: 'result.tools',
+					key: 'ok',
 					value: undefined,
 					message:
-						'Key accepted but no tools list returned. Check that your key is still active at https://mentionfox.com/connect.',
+						'The key was read but MentionFox did not confirm it. Check that it is still active at https://mentionfox.com/dashboard/mcp-token.',
 				},
 			},
 		],
