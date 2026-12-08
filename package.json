@@ -1,6 +1,6 @@
 {
   "name": "n8n-nodes-mentionfox",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "n8n community nodes for MentionFox and FoxAPIs: Snapshots, Source Check, dossiers, contact details, buyers to call now and mention scans from MentionFox, plus FoxAPIs enrichment nodes. Needs a MentionFox key and, for the FoxAPIs nodes, a FoxAPIs key.",
   "keywords": [
     "n8n-community-node-package",

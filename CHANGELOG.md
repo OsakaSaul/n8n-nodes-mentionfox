@@ -4,6 +4,12 @@ All notable changes to `n8n-nodes-mentionfox` are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.3.1] - 2026-12-08
+
+### Fixed
+
+- The node and credential icons are the MentionFox fox head as a clean square vector (1.7 KB, no embedded picture), the same artwork as the MentionFox Raycast icon. The FoxAPIs node, which showed a generic magnifier, now shows the same fox head.
+
 ## [0.3.0] - 2026-12-03
 
 ### Changed

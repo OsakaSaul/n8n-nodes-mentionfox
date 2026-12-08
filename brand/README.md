@@ -8,6 +8,7 @@
 | `fox-head-square-157.png` | 157 x 157 | transparent | favicons, small icons |
 | `fox-head-square-512.png` | 512 x 512 | transparent | icons up to 512 |
 | `fox-head-on-dark-1200.png` | 1200 x 1200 | dark brand background | app / store icons, OG cards |
+| `fox-head.svg` | 512 x 512 vector | transparent | the same fox head as a vector (traced from fox-head-square-512.png in T761; byte-identical to foxapis.com and getfoxchat.com brand/fox-head.svg). `node brand/make-n8n-icon.cjs` writes the node and credential icons from it, flat, never redrawn |
 | `foxy-avatar-192x241.png` | 192 x 241 | transparent | Foxy, the chat operator (fox with glasses): avatars only |
 
 A fox emoji inside a sentence of copy is not a logo and is allowed; a fox emoji standing where a logo, icon, avatar or favicon belongs is not.
