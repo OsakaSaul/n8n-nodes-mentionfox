@@ -25,7 +25,9 @@ One operation for each MentionFox operation. Each is a plain HTTPS call to the M
 
 Each operation spends credits from the account the key belongs to; the node's help text and [the pricing page](https://mentionfox.com/pricing?ref=n8n) say how many. An empty required field stops the node before anything is sent.
 
-The package also contains four FoxAPIs nodes (Lead Enricher, Find Email, Inbound Vetter and a general node) for the FoxAPIs REST API. They need a separate FoxAPIs key.
+Optional inputs (an employer, a state, platforms, dossier format) are under *Additional Fields* or *Options* on each operation. Person operations ask *Identify By*: a name, or a Person ID from an earlier result.
+
+The FoxAPIs nodes are in their own package, [n8n-nodes-foxapis](https://www.npmjs.com/package/n8n-nodes-foxapis).
 
 ## Install
 
@@ -35,7 +37,7 @@ In n8n: Settings, Community Nodes, install `n8n-nodes-mentionfox`.
 
 1. Sign in at [mentionfox.com](https://mentionfox.com/?ref=n8n) and create a personal key at [mentionfox.com/dashboard/mcp-token](https://mentionfox.com/dashboard/mcp-token?ref=n8n). It starts `mf_pat_`, does not expire and can be revoked at any time.
 2. In n8n create a credential of type *MentionFox API* and paste the key.
-3. The credential test calls the server and lists its tools.
+3. The credential test calls `https://mentionfox.com/api/v1/me` with the key. It costs nothing.
 
 ## Ready-made workflows
 
@@ -57,6 +59,11 @@ npm run lint
 ```
 
 `nodes/MentionFox/toolCalls.ts` is the table of operations and the arguments each one sends; the unit tests check it against the eleven tools the server lists.
+
+## Changelog
+
+- 0.3.3: one node per package, as n8n's review asks. The four FoxAPIs nodes and the FoxAPIs API credential are removed from this package (use n8n-nodes-foxapis; its credential has the same name, so the two packages no longer clash). Optional inputs moved into Additional Fields / Options; workflows saved with 0.3.2 keep their values. Person: Identify By. Each Limit says what the server returns at most (10 buyers, 50 research rows). Light and dark icon.
+- 0.3.2: every operation on the MentionFox REST API.
 
 Licence: MIT.
 

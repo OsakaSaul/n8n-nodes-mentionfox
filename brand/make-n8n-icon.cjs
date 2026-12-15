@@ -15,8 +15,6 @@ const SRC = path.join(__dirname, "fox-head.svg");
 const OUT = [
 	"nodes/MentionFox/icons/mentionfox.svg",
 	"credentials/mentionfox.svg",
-	"nodes/FoxApis/icons/foxapis.svg",
-	"credentials/foxapis.svg",
 ];
 
 const src = fs.readFileSync(SRC, "utf8");

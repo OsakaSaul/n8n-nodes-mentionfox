@@ -7,13 +7,9 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { NodeApiError, NodeConnectionTypes, NodeOperationError } from 'n8n-workflow';
 import { MentionFox } from '../nodes/MentionFox/MentionFox.node';
-import { FoxApis } from '../nodes/FoxApis/FoxApis.node';
-import { FoxApisFindEmail } from '../nodes/FoxApis/FoxApisFindEmail.node';
-import { FoxApisInboundVetter } from '../nodes/FoxApis/FoxApisInboundVetter.node';
-import { FoxApisLeadEnricher } from '../nodes/FoxApis/FoxApisLeadEnricher.node';
 import { MentionFoxApi } from '../credentials/MentionFoxApi.credentials';
 
-const NODES = [new MentionFox(), new FoxApis(), new FoxApisFindEmail(), new FoxApisInboundVetter(), new FoxApisLeadEnricher()];
+const NODES = [new MentionFox()];
 const node = { id: '1', name: 'Node', type: 'x', typeVersion: 1, position: [0, 0] as [number, number], parameters: {} };
 
 /** A fake IExecuteFunctions: parameters per item, a recorded HTTP helper, optional continueOnFail. */
@@ -57,10 +53,10 @@ describe('what the verification scan asks of every node', () => {
 		}
 	});
 	it('still ships the T4056 icon files', () => {
-		for (const f of ['nodes/MentionFox/icons/mentionfox.svg', 'credentials/mentionfox.svg', 'nodes/FoxApis/icons/foxapis.svg', 'credentials/foxapis.svg']) {
+		for (const f of ['nodes/MentionFox/icons/mentionfox.svg', 'credentials/mentionfox.svg']) {
 			expect(fs.statSync(path.join(__dirname, '..', f)).size).toBe(1649);
 		}
-		expect(new MentionFox().description.icon).toBe('file:icons/mentionfox.svg');
+		expect(new MentionFox().description.icon).toEqual({ light: 'file:icons/mentionfox.svg', dark: 'file:icons/mentionfox.svg' });
 	});
 });
 
@@ -123,16 +119,65 @@ describe('MentionFox node execution', () => {
 	});
 });
 
-describe('FoxAPIs nodes execution (unchanged calls, n8n error classes)', () => {
-	it('Find Email posts to /v1/find_email', async () => {
-		const { self, calls } = ctx([{ operation: 'find', website: 'acme.test', name: 'Jane Doe' }], () => ({ statusCode: 200, body: { email: 'jane@acme.test', verified: true } }));
-		await new FoxApisFindEmail().execute.call(self);
-		expect(calls[0].cred).toBe('foxApisApi');
-		expect(calls[0].options.url).toMatch(/\/v1\/find_email$/);
+describe('0.3.3: what n8n review asks (one node, optional fields in collections)', () => {
+	const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8'));
+	it('the package registers one node and one credential, and no foxApisApi (n8n-nodes-foxapis owns that name)', () => {
+		expect(pkg.n8n.nodes).toEqual(['dist/nodes/MentionFox/MentionFox.node.js']);
+		expect(pkg.n8n.credentials).toEqual(['dist/credentials/MentionFoxApi.credentials.js']);
+		expect(fs.existsSync(path.join(__dirname, '..', 'nodes', 'FoxApis'))).toBe(false);
 	});
-	it('a raw failure inside a FoxAPIs node is rethrown as an n8n error class', async () => {
-		const { self } = ctx([{ operation: 'find', website: '' }], () => ({ statusCode: 200, body: {} }));
-		const err: any = await new FoxApisFindEmail().execute.call(self).catch((e) => e);
-		expect(err).toBeInstanceOf(NodeOperationError);
+	it('every top-level field is required, a selector, Limit, or a collection', () => {
+		const ok = new Set(['resource', 'operation', 'limit']);
+		for (const p of new MentionFox().description.properties) {
+			if (ok.has(p.name) || p.type === 'collection') continue;
+			expect([p.name, p.required]).toEqual([p.name, true]);
+		}
+	});
+	it('the source writes the fields as plain objects, so the lint rule can see them', () => {
+		const src = fs.readFileSync(path.join(__dirname, '..', 'nodes/MentionFox/MentionFox.node.ts'), 'utf8');
+		expect(src).not.toMatch(/\bprop\(\{/);
+	});
+	it('each Limit says what the server returns at most (the n8n lint wants default 50 and no maxValue)', () => {
+		const limits = new MentionFox().description.properties.filter((p) => p.name === 'limit');
+		expect(limits.map((p) => [p.displayOptions?.show?.resource?.[0], p.default, p.hint])).toEqual([
+			['buyers', 50, 'MentionFox returns at most 10 per run.'],
+			['research', 50, 'MentionFox returns at most 50.'],
+		]);
+	});
+});
+
+describe('0.3.3 collections at run time', () => {
+	const mf = new MentionFox();
+	const ok = () => ({ statusCode: 200, body: {} });
+	it('values in Additional Fields are sent', async () => {
+		const { self, calls } = ctx([
+			{ resource: 'subject', operation: 'snapshot', subject: 'Jane Doe', subject_type: 'executive', subjectFields: { company: 'Acme', new_report: true } },
+			{ resource: 'person', operation: 'sourceCheck', input: 'pitch', sourceCheckFields: { name: 'Jane', title: 'CFO', employer: 'Acme' } },
+			{ resource: 'person', operation: 'dossier', identifyBy: 'name', name: 'Jane Doe', dossierOptions: { format: 'full', refresh: true, company: 'Acme' } },
+			{ resource: 'buyers', operation: 'find', url: 'https://example.com', days: 90, limit: 5, buyerFilters: { state: 'ca', trigger_types: 'raise, hire' } },
+			{ resource: 'mentions', operation: 'scan', topic: 'Acme', hours_back: 6, mentionOptions: { sources: 'reddit,news' } },
+		], ok);
+		await mf.execute.call(self);
+		expect(calls.map((c) => c.options.body)).toEqual([
+			{ subject: 'Jane Doe', subject_type: 'executive', company: 'Acme', new_report: true },
+			{ input: 'pitch', name: 'Jane', title: 'CFO', employer: 'Acme' },
+			{ name: 'Jane Doe', company: 'Acme', format: 'full', refresh: true },
+			{ url: 'https://example.com', days: 90, limit: 5, state: 'CA', trigger_types: ['raise', 'hire'] },
+			{ topic: 'Acme', hours_back: 6, sources: ['reddit', 'news'] },
+		]);
+	});
+	it('a workflow saved with 0.3.2 (fields at the top level) still sends them', async () => {
+		const { self, calls } = ctx([
+			{ resource: 'subject', operation: 'snapshot', subject: 'Jane Doe', subject_type: 'executive', company: 'Acme' },
+			{ resource: 'person', operation: 'sourceCheck', input: 'pitch', name: 'Jane', employer: 'Acme' },
+		], ok);
+		await mf.execute.call(self);
+		expect(calls[0].options.body).toMatchObject({ company: 'Acme' });
+		expect(calls[1].options.body).toMatchObject({ name: 'Jane', employer: 'Acme' });
+	});
+	it('Identify By Person ID sends the ID', async () => {
+		const { self, calls } = ctx([{ resource: 'person', operation: 'enrich', identifyBy: 'personId', person_id: 'p_123' }], ok);
+		await mf.execute.call(self);
+		expect(calls[0].options.body).toEqual({ person_id: 'p_123' });
 	});
 });

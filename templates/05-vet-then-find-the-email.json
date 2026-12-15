@@ -64,8 +64,10 @@
         "resource": "person",
         "operation": "sourceCheck",
         "input": "={{ $json.name + \" at \" + $json.company }}",
-        "name": "={{ $json.name }}",
-        "employer": "={{ $json.company }}"
+        "sourceCheckFields": {
+          "name": "={{ $json.name }}",
+          "employer": "={{ $json.company }}"
+        }
       },
       "type": "n8n-nodes-mentionfox.mentionFox",
       "typeVersion": 1,
@@ -116,8 +118,11 @@
       "parameters": {
         "resource": "person",
         "operation": "enrich",
+        "identifyBy": "name",
         "name": "={{ $(\"Person\").item.json.name }}",
-        "company": "={{ $(\"Person\").item.json.company }}"
+        "personFields": {
+          "company": "={{ $(\"Person\").item.json.company }}"
+        }
       },
       "type": "n8n-nodes-mentionfox.mentionFox",
       "typeVersion": 1,
